@@ -28,8 +28,8 @@ interface OrderDao {
     @Query("SELECT * FROM orders WHERE threadId = :threadId AND isManual = 0 LIMIT 1")
     suspend fun findByThreadId(threadId: String): DeliveryOrder?
 
-    @Query("SELECT * FROM orders WHERE isManual = 0 AND source IN (:sources)")
-    suspend fun findBySources(sources: List<String>): List<DeliveryOrder>
+    @Query("SELECT * FROM orders WHERE isManual = 0")
+    suspend fun findAllImported(): List<DeliveryOrder>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(order: DeliveryOrder)
@@ -95,6 +95,31 @@ interface OrderDao {
             "lower(emailSubject) LIKE '%feedback on your order%')",
     )
     suspend fun deleteWarrantyAndReviewRequests()
+
+    @Query(
+        "DELETE FROM orders WHERE isManual = 0 AND source = 'SMS' AND isEdited = 0 " +
+            "AND EXISTS (" +
+            "SELECT 1 FROM orders AS keep WHERE keep.isManual = 0 AND keep.source = 'SMS' " +
+            "AND keep.merchant = orders.merchant " +
+            "AND keep.emailSubject = orders.emailSubject " +
+            "AND keep.promisedEpochDay IS orders.promisedEpochDay " +
+            "AND abs(keep.emailEpochMillis - orders.emailEpochMillis) <= 900000 " +
+            "AND (keep.emailEpochMillis < orders.emailEpochMillis OR " +
+            "(keep.emailEpochMillis = orders.emailEpochMillis AND keep.id < orders.id)))",
+    )
+    suspend fun deleteDuplicateSmsOrders()
+
+    @Query(
+        "DELETE FROM orders WHERE isManual = 0 AND source != 'SMS' AND isEdited = 0 " +
+            "AND EXISTS (" +
+            "SELECT 1 FROM orders AS keep WHERE keep.isManual = 0 AND keep.source != 'SMS' " +
+            "AND keep.merchant = orders.merchant " +
+            "AND keep.emailSubject = orders.emailSubject " +
+            "AND keep.promisedEpochDay IS orders.promisedEpochDay " +
+            "AND keep.emailEpochMillis = orders.emailEpochMillis " +
+            "AND keep.id < orders.id)",
+    )
+    suspend fun deleteDuplicateMailOrders()
 
     @Query(
         "UPDATE orders SET status = 'CANCELLED' WHERE isManual = 0 " +
