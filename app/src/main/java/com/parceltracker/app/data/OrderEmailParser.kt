@@ -362,6 +362,19 @@ object OrderEmailParser {
         ) {
             return null
         }
+        // Warranty and feedback mail references an old order but is not a new
+        // delivery or shipping update.
+        if (Regex(
+                "(?i)\\b(brand warranty support|warranty support for your|" +
+                    "rate your (?:experience|order|delivery)|what did you think about|" +
+                    "write a review|review your (?:order|purchase|experience)|" +
+                    "share your (?:feedback|experience|review|thoughts)|how did we do|" +
+                    "tell us (?:about your (?:experience|order)|what you think)|" +
+                    "how was your (?:order|experience|delivery)|feedback on your order)\\b",
+            ).containsMatchIn(message.subject)
+        ) {
+            return null
+        }
 
         val status = detectStatus(message.subject, body)
         val orderNumber = extractOrderNumber(combined)

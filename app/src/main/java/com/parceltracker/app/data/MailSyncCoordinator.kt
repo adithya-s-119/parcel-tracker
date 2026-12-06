@@ -28,6 +28,7 @@ class MailSyncCoordinator(
         dao.deleteInvoiceOrders()
         dao.deleteReturnRequests()
         dao.deleteRefundOrders()
+        dao.deleteWarrantyAndReviewRequests()
         dao.markCancelledOrders()
         dao.markFailedDeliveries()
 

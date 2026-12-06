@@ -83,6 +83,20 @@ interface OrderDao {
     suspend fun deleteRefundOrders()
 
     @Query(
+        "DELETE FROM orders WHERE isManual = 0 AND (" +
+            "lower(emailSubject) LIKE '%warranty support%' OR " +
+            "lower(emailSubject) LIKE '%what did you think%' OR " +
+            "lower(emailSubject) LIKE '%share your thoughts%' OR " +
+            "lower(emailSubject) LIKE '%rate your%' OR " +
+            "lower(emailSubject) LIKE '%write a review%' OR " +
+            "lower(emailSubject) LIKE '%share your feedback%' OR " +
+            "lower(emailSubject) LIKE '%how did we do%' OR " +
+            "lower(emailSubject) LIKE '%how was your%' OR " +
+            "lower(emailSubject) LIKE '%feedback on your order%')",
+    )
+    suspend fun deleteWarrantyAndReviewRequests()
+
+    @Query(
         "UPDATE orders SET status = 'CANCELLED' WHERE isManual = 0 " +
             "AND lower(emailSubject) LIKE '%cancel%' " +
             "AND status NOT IN ('DELIVERED', 'RETURNED', 'CANCELLED')",

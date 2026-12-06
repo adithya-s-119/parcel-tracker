@@ -50,7 +50,11 @@ import java.util.Locale
 private fun DeliveryOrder.isUpcoming(todayEpochDay: Long): Boolean {
     if (!isActive) return false
     val date = promisedEpochDay
-    if (date != null) return date >= todayEpochDay
+    if (date != null) {
+        // Keep recently overdue orders visible. Older stale shipments still
+        // fall out of Upcoming instead of living there forever.
+        return date >= todayEpochDay - 30
+    }
     val twoWeeksAgo = System.currentTimeMillis() - 14L * 24 * 60 * 60 * 1000
     return emailEpochMillis >= twoWeeksAgo
 }
